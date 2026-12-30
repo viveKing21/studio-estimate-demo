@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Frame Nine | Studio enquiry demo</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f3ed;color:#1e2623;font:16px/1.45 system-ui,sans-serif}main{max-width:950px;padding:26px;margin:auto}
+header,footer,.line{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}header{border-bottom:1px solid #c4c6bf;padding-bottom:16px}header b{font-size:21px;letter-spacing:-1px}b i{display:inline-block;width:19px;height:19px;border:6px solid #ea542c;border-radius:50%;vertical-align:-1px;margin-right:7px}
+small,footer,#notice{font-size:13px}h1{font:normal clamp(38px,6vw,66px)/1.03 Georgia;letter-spacing:-2px;margin:34px 0 28px}
+article{display:grid;grid-template-columns:1.3fr 1fr;gap:32px}section,aside{min-width:0}aside{background:#163d35;color:white;padding:26px;border-radius:18px;align-self:start}
+label,legend{display:block;font-weight:600;font-size:14px}fieldset{padding:0;border:none;margin:22px 0;min-width:0}legend{margin-bottom:10px}
+input,select,button,textarea{font:inherit;min-width:0;max-width:100%;accent-color:#165844}input:not([type=checkbox]),select,textarea{display:block;padding:11px;width:100%;border:1px solid #c3c6bd;background:white;border-radius:9px;color:#1e2623;margin-top:6px;font-size:16px}
+.pair,.slots{display:grid;grid-template-columns:1fr 1fr;gap:10px}.slots button{padding:14px;border:1px solid #c3c6bd;border-radius:10px;text-align:left;background:white;color:inherit}.slots button[aria-pressed=true]{background:#d9eddf;border:2px solid #195549;padding:13px}.slots b{display:block;font-size:20px}
+button{cursor:pointer}button:focus-visible{outline:3px solid #ea542c}input[type=checkbox]{width:18px;height:18px;vertical-align:-4px;margin:0 7px 0 0}section>label{margin-bottom:18px}
+output{font:normal 44px/1.4 Georgia;display:block;color:#ddf6a3;margin:5px 0 17px}.line{padding:10px 0;border-top:1px solid #63817a;font-size:14px}aside small{display:block;color:#cfe0d9}#copy{border:none;border-radius:9px;width:100%;padding:14px 6px;background:#ddf6a3;color:#183d35;font-weight:700;margin-top:22px}#copy:disabled{opacity:.55}#notice{min-height:20px}summary{cursor:pointer;font-size:14px}footer{margin-top:32px;padding:18px 0;border-top:1px solid #c4c6bf}textarea{resize:vertical}
+@media(max-width:700px){main{padding:18px}article{grid-template-columns:1fr;gap:8px}aside{padding:20px}.pair{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}input:not([type=checkbox]){padding:9px 4px}}
+</style>
+<main>
+<header><b><i></i>Frame Nine</b><small>Studio rental &nbsp; / &nbsp; Demo</small></header>
+<h1>Plan your shoot</h1>
+<article><section>
+<label>Shoot type<select id="type"><option>Product photography</option><option>Podcast</option><option>Portraits</option><option>Video</option></select></label>
+<div class="pair"><label>Date (optional)<input type="date" id="date"></label><label>Start (IST)<input type="time" id="time" value="10:00" required></label></div>
+<fieldset><legend>Choose a studio package</legend><div class="slots" id="slots"></div></fieldset>
+<label><input type="checkbox" id="lights">Extra lighting kit · ₹750 per shoot</label>
+<label><input type="checkbox" id="assist">Studio assistant · ₹400 per hour</label>
+</section>
+<aside><small>ESTIMATE BEFORE TAX</small><output id="total" aria-live="polite"></output>
+<div class="line"><span id="hours"></span><b id="price"></b></div>
+<div class="line"><span>Extras</span><b id="extras"></b></div>
+<div class="line"><span>Per hour incl. extras</span><b id="average"></b></div>
+<small>Setup and packing are part of your slot. Availability and final price need confirmation.</small>
+<button id="copy">Copy WhatsApp enquiry</button>
+<p id="notice" role="status"></p>
+<details id="preview"><summary>Preview message</summary><textarea id="message" readonly rows="7" aria-label="Enquiry"></textarea></details>
+</aside></article>
+<footer><span>Fictional studio and rates</span><span>No data sent, payments or bookings</span></footer></main>
+<script>
+const el=id=>document.getElementById(id),money=n=>'₹'+n.toLocaleString('en-IN',{maximumFractionDigits:2})
+let selected=1
+const plans=[[2,3000],[3,4200],[4,5200],[8,8800]]
+const date=el('date'),time=el('time')
+const today=()=>new Date(Date.now()+19800000).toISOString().slice(0,10)
+plans.forEach(([h,p],i)=>{
+ const b=document.createElement('button')
+ b.innerHTML='<b>'+h+' hours</b>'+money(p)
+ b.onclick=()=>{selected=i;update()}
+ el('slots').append(b)
+})
+function update(){
+ date.min=today()
+ const [h,p]=plans[selected],addons=[]
+ if(el('lights').checked)addons.push(['lighting kit',750])
+ if(el('assist').checked)addons.push(['studio assistant',400*h])
+ const extra=addons.reduce((a,b)=>a+b[1],0)
+ Array.from(el('slots').children).forEach((b,i)=>b.setAttribute('aria-pressed',String(i===selected)))
+ el('total').textContent=money(p+extra)
+ el('hours').textContent=h+' hours of studio time'
+ el('price').textContent=money(p)
+ el('extras').textContent=money(extra)
+ el('average').textContent=money((p+extra)/h)
+ const ok=date.validity.valid&&time.validity.valid
+ el('copy').disabled=!ok
+ el('notice').textContent=ok?'Paste into WhatsApp to ask the studio.':'Check the date and start time.'
+ const when=date.value?new Date(date.value+'T12:00:00').toLocaleDateString('en-GB',{dateStyle:'medium'}):'date flexible'
+ el('message').value=ok?['Hello! Could you confirm availability?',el('type').value+' · '+when+', '+time.value+' IST for '+h+' hours','Extras: '+(addons.map(a=>a[0]).join(', ')||'none'),'Estimate: '+money(p+extra)+' before tax. Please confirm the final price and advance.'].join('\n'):''
+}
+document.querySelector('section').addEventListener('input',update)
+el('copy').onclick=async()=>{
+ update()
+ if(el('copy').disabled)return
+ try{await navigator.clipboard.writeText(el('message').value);el('notice').textContent='Copied. Paste into WhatsApp when ready.'}
+ catch{el('preview').open=true;el('message').select();el('notice').textContent='Select Copy on your device.'}
+}
+update()
+</script></html>
